@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Expense Tracker</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: Inter, system-ui, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 2rem;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: auto;
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 1.5rem;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .summary div {
+      text-align: center;
+      padding: 1rem;
+      border-radius: 10px;
+    }
+
+    .income { background: #ecfdf5; color: var(--success); }
+    .expense { background: #fef2f2; color: var(--danger); }
+    .balance { background: #eff6ff; color: var(--primary); }
+
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    input, select, button {
+      padding: 0.6rem;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      font-size: 0.9rem;
+    }
+
+    button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+    }
+
+    button:hover { opacity: 0.9; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+    }
+
+    th, td {
+      padding: 0.75rem;
+      text-align: left;
+      border-bottom: 1px solid #e5e7eb;
+      font-size: 0.9rem;
+    }
+
+    .type-income { color: var(--success); }
+    .type-expense { color: var(--danger); }
+
+    .actions button {
+      background: transparent;
+      color: var(--danger);
+      border: none;
+      cursor: pointer;
+    }
+
+    @media (max-width: 768px) {
+      .container { grid-template-columns: 1fr; }
+      .summary { grid-template-columns: 1fr; }
+    }
+      /* make modal stack on narrow screens so info isn't hidden */
+        @media (max-width: 600px) {
+            .modal-content {
+                flex-direction: column;
+                padding: 15px;
+                max-width: 90%;
+            }
+            .modal-content img {
+                max-width: 100%;
+                margin-bottom: 15px;
+            }
+        }
+
+        .modal-info { flex: 1; }
+
+        .modal-close {
+            position: absolute;
+            top: 10px;
+            right: 14px;
+            font-size: 28px;
+            cursor: pointer;
+            color: #666;
+        }
+  </style>
+</head>
+<body>
+  <h1>Smart Expense Tracker</h1>
+
+  <div class="summary">
+    <div class="income">Income<br><strong id="income">₦0</strong></div>
+    <div class="expense">Expenses<br><strong id="expense">₦0</strong></div>
+    <div class="balance">Balance<br><strong id="balance">₦0</strong></div>
+  </div>
+
+  <div class="container">
+    <div class="card">
+      <h3>Add Transaction</h3>
+      <form id="form">
+        <input type="text" id="description" placeholder="Description" required />
+        <input type="number" id="amount" placeholder="Amount" required />
+        <select id="type">
+          <option value="income">Income</option>
+          <option value="expense">Expense</option>
+        </select>
+        <select id="category">
+          <option>Food</option>
+          <option>Transport</option>
+          <option>Housing</option>
+          <option>Utilities</option>
+          <option>Entertainment</option>
+          <option>Savings</option>
+          <option>Miscellaneous</option>
+        </select>
+        <button type="submit">Add Transaction</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>Transactions</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Description</th>
+            <th>Category</th>
+            <th>Amount</th>
+            <th>Type</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="transactions"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('form');
+    const transactionsEl = document.getElementById('transactions');
+    const incomeEl = document.getElementById('income');
+    const expenseEl = document.getElementById('expense');
+    const balanceEl = document.getElementById('balance');
+
+    let transactions = JSON.parse(localStorage.getItem('transactions')) || [];
+
+    function updateUI() {
+      transactionsEl.innerHTML = '';
+      let income = 0;
+      let expense = 0;
+
+      transactions.forEach((t, index) => {
+        if (t.type === 'income') income += t.amount;
+        else expense += t.amount;
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${t.description}</td>
+          <td>${t.category}</td>
+          <td>₦${t.amount.toLocaleString()}</td>
+          <td class="type-${t.type}">${t.type}</td>
+          <td class="actions"><button onclick="removeTransaction(${index})">✕</button></td>
+        `;
+        transactionsEl.appendChild(tr);
+      });
+
+      incomeEl.textContent = `₦${income.toLocaleString()}`;
+      expenseEl.textContent = `₦${expense.toLocaleString()}`;
+      balanceEl.textContent = `₦${(income - expense).toLocaleString()}`;
+
+      localStorage.setItem('transactions', JSON.stringify(transactions));
+    }
+
+    function removeTransaction(index) {
+      transactions.splice(index, 1);
+      updateUI();
+    }
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+
+      const transaction = {
+        description: description.value,
+        amount: +amount.value,
+        type: type.value,
+        category: category.value
+      };
+
+      transactions.push(transaction);
+      form.reset();
+      updateUI();
+    });
+
+    updateUI();
+  </script>
+</body>
+</html>
